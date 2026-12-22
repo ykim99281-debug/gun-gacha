@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>총 뽑기</title>
+<meta name="claude:search" content="총 뽑기 게임. 1회 또는 10연차로 등급별 총을 뽑고 도감을 채운다. 어두운 배경에 등급 색 카드가 나오는 가챠 형식이다.">
+<style>
+body{margin:0;background:#12141c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:16px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 22px;margin:4px;background:#f5b301;color:#111;cursor:pointer}
+button.sub{background:#2a2e3d;color:#ccc;font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-width:640px;margin:14px auto}
+.card{border:2px solid var(--c);border-radius:10px;padding:8px;background:#1b1e29;animation:pop .35s both}
+.card img{width:100%;height:auto}
+.card b{display:block;color:var(--c)}
+.locked{opacity:.3;filter:grayscale(1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+small{color:#999}
+</style>
+</head>
+<body>
+<h1>🔫 총 뽑기</h1>
+<div><button id="one">1회 뽑기</button><button id="ten">10연차</button></div>
+<small id="info"></small>
+<div class="grid" id="result"></div>
+<h3>도감 <small id="count"></small></h3>
+<div class="grid" id="dex"></div>
+<button class="sub" id="reset">초기화</button>
+<script>
+const G={"일반":["#9aa0aa",50],"고급":["#5fd35f",30],"희귀":["#4ea1ff",14],"영웅":["#b86bff",5],"전설":["#ffb020",1]};
+const ITEMS=Array.from({length:100},(_,i)=>({g:Object.keys(G)[Math.floor(i/20)],name:"No."+(i+1),img:"img/"+String(i+1).padStart(3,"0")+".png"}));
+let s={own:{},n:0};
+try{s=JSON.parse(localStorage.getItem("gacha100"))||s}catch(e){}
+const $=id=>document.getElementById(id);
+function card(it,sub,locked){
+ const d=document.createElement("div");d.className="card"+(locked?" locked":"");d.style.setProperty("--c",G[it.g][0]);
+ d.innerHTML=`<img src="${it.img}" alt="">`+`<b>${it.g}</b>${it.name}<br><small>${sub}</small>`;
+ return d;
+}
+function pick(min){
+ const gs=Object.keys(G).slice(min);
+ let r=Math.random()*gs.reduce((a,g)=>a+G[g][1],0),g=gs[0];
+ for(g of gs){if((r-=G[g][1])<0)break}
+ const l=ITEMS.filter(i=>i.g===g);return l[Math.floor(Math.random()*l.length)];
+}
+function draw(k){
+ $("result").replaceChildren();
+ for(let i=0;i<k;i++){
+  const it=pick(k===10&&i===9?2:0),isNew=!s.own[it.name];
+  s.own[it.name]=(s.own[it.name]||0)+1;s.n++;
+  const c=card(it,isNew?"NEW!":"중복");c.style.animationDelay=i*.08+"s";$("result").append(c);
+ }
+ save();
+}
+function save(){try{localStorage.setItem("gacha100",JSON.stringify(s))}catch(e){}dex()}
+function dex(){
+ $("dex").replaceChildren(...ITEMS.map(it=>card(it,"x"+(s.own[it.name]||0),!s.own[it.name])));
+ $("count").textContent=ITEMS.filter(i=>s.own[i.name]).length+"/"+ITEMS.length;
+ $("info").textContent="총 "+s.n+"회 · 일반 50% 고급 30% 희귀 14% 영웅 5% 전설 1% · 10연차 희귀 이상 1개 확정";
+}
+$("one").onclick=()=>draw(1);$("ten").onclick=()=>draw(10);
+$("reset").onclick=()=>{s={own:{},n:0};$("result").replaceChildren();save()};
+dex();
+</script>
+</body>
+</html>
