@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>총 뽑기</title>
+<title>코어 브레이크</title>
 <style>
 body{margin:0;background:#12141c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:12px}
 button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 18px;margin:4px;background:#f5b301;color:#111;cursor:pointer}
@@ -12,23 +12,27 @@ button.sub{background:#2a2e3d;color:#ddd;font-weight:400}
 .bar{position:sticky;top:0;background:#12141c;padding:6px;z-index:1;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;max-width:640px;margin:14px auto}
 .card{border:2px solid var(--c);border-radius:10px;padding:6px;background:#1b1e29;cursor:pointer;font-size:13px}
-.card img{width:100%}
+.card img{width:100%;height:56px;object-fit:contain}
+input,select{font:inherit;background:#2a2e3d;color:#eee;border:0;border-radius:8px;padding:6px}
 .card b{display:block;color:var(--c)}
 .locked{opacity:.3;filter:grayscale(1)}
 small{color:#999}
 .modal{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:2}
 .modal[hidden],[hidden]{display:none}
 .box{background:#1b1e29;border:2px solid var(--c,#555);border-radius:14px;padding:16px;width:min(86vw,340px)}
-.box img{width:100%}
+.box img{width:100%;max-height:120px;object-fit:contain}
 </style>
 </head>
 <body>
-<h1>🔫 총 뽑기</h1>
+<h1 style="letter-spacing:2px;margin:6px;background:linear-gradient(90deg,#50e6dc,#ffb347,#ff4d6d);-webkit-background-clip:text;color:transparent">CORE BREAK<br><small style="font-size:14px">코어 브레이크</small></h1>
 <div class="bar">🪙 <span id="coin"></span> · ⛽ <span id="fuel"></span></div>
 
 <div id="home">
  <div class="box" id="mine" style="margin:8px auto"></div>
- <button id="play">🎯 코어 브레이크 (⛽1)</button><button class="sub" id="buy">⛽5 구매 (🪙200)</button><br>
+ <div style="margin:8px"><input id="nick" maxlength="8" placeholder="닉네임" style="width:100px"> 
+ <select id="diff"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select><br>
+ 감도 <input id="sens" type="range" min="0.4" max="2.5" step="0.1"> <label><input id="auto" type="checkbox"> 자동 발사</label></div>
+ <button id="play">🎯 전투 시작 (⛽1)</button><button class="sub" id="buy">⛽5 구매 (🪙200)</button><br>
  <button id="one">1회 뽑기 (🪙100)</button><button id="ten">10연차 (🪙900)</button><br>
  <small>일반 50% 고급 30% 희귀 14% 영웅 5% 전설 1% · 10연차 희귀 이상 1개 확정<br>⛽는 1분에 1씩 참 (최대 10)</small>
  <br><small>3라운드 선승. 구역 A에 코어를 설치해 지키거나 적 전멸.<br>터치: 왼쪽 드래그 이동 · 오른쪽 드래그 조준 / PC: WASD·마우스·R·Q·E·C·F</small>
@@ -54,11 +58,11 @@ const TYPE=("리볼버,권총,권총,산탄총,기관단총,리볼버,권총,권
  +"소총,".repeat(17)+"저격총,소총,소총,"
  +"소총,소총,소총,산탄총,소총,저격총,권총,저격총,저격총,권총,저격총,소총,산탄총,산탄총,저격총,소총,권총,권총,산탄총,권총,"
  +"에너지건,".repeat(20)+"신화총,".repeat(20)).split(",");
-const ITEMS=Array.from({length:100},(_,i)=>{const g=Object.keys(G)[i/20|0];return{g,no:i+1,id:"No."+(i+1),name:ADJ[i/20|0][i%20]+" "+TYPE[i],dmg:G[g][2]+i%20,img:"img/"+String(i+1).padStart(3,"0")+".png"}});
+const ITEMS=Array.from({length:100},(_,i)=>{const g=Object.keys(G)[i/20|0];return{g,no:i+1,id:"No."+(i+1),name:ADJ[i/20|0][i%20]+" "+TYPE[i],dmg:G[g][2]+i%20,img:"cut/"+String(i+1).padStart(3,"0")+".png"}});
 
 let s={};
 try{s=JSON.parse(localStorage.getItem("gacha100"))||{}}catch(e){}
-function fresh(o){return Object.assign({own:{},n:0,coin:1000,fuel:10,t:Date.now(),eq:"No.1"},o)}
+function fresh(o){return Object.assign({own:{},n:0,coin:1000,fuel:10,t:Date.now(),eq:"No.1",nick:"",diff:"easy",sens:1,auto:true},o)}
 s=fresh(s);s.own["No.1"]=s.own["No.1"]||1;
 const $=id=>document.getElementById(id);
 const gun=()=>ITEMS.find(i=>i.id===s.eq);
@@ -116,7 +120,7 @@ function draw(k,cost){
 
 function start(){
  tick();if(s.fuel<1)return;s.fuel--;save();tick();
- FPS.start({gun:gun(),done:r=>{
+ FPS.start({gun:gun(),diff:s.diff,sens:+s.sens,auto:s.auto,nick:s.nick||"나",done:r=>{
   s.coin+=r.earn;save();render();
   const d=$("detail");d.style.setProperty("--c","#f5b301");
   d.innerHTML=`<h2>${r.won?"승리!":r.lose>=3?"패배":"중간 종료"}</h2><p>${r.win} : ${r.lose} · 처치 ${r.kills} · 🪙+${r.earn}</p><button>확인</button>`;
@@ -129,6 +133,7 @@ $("buy").onclick=()=>{if(s.coin>=200&&s.fuel<=5){s.coin-=200;s.fuel+=5;save();ti
 $("one").onclick=()=>draw(1,100);$("ten").onclick=()=>draw(10,900);
 $("reset").onclick=()=>{if($("reset").textContent==="초기화"){$("reset").textContent="한 번 더 누르면 초기화";return}
  $("reset").textContent="초기화";s=fresh({own:{"No.1":1}});$("result").replaceChildren();save();render()};
+for(const k of ["nick","diff","sens","auto"]){const e=$(k),p=k==="auto"?"checked":"value";e[p]=s[k];e.oninput=()=>{s[k]=e[p];save()}}
 setInterval(tick,1000);render();
 </script>
 </body>

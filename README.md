@@ -1,4 +1,4 @@
-# 총 뽑기
+# 코어 브레이크
 
 총 100종 뽑기 + 사격 게임. https://ykim99281-debug.github.io/gun-gacha/
 
