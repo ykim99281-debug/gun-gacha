@@ -34,7 +34,7 @@ small{color:#999}
  감도 <input id="sens" type="range" min="0.4" max="2.5" step="0.1"> <label><input id="auto" type="checkbox"> 자동 발사</label></div>
  <button id="play">🎯 전투 시작 (⛽1)</button><button class="sub" id="buy">⛽5 구매 (🪙200)</button><br>
  <button id="one">1회 뽑기 (🪙100)</button><button id="ten">10연차 (🪙900)</button><br>
- <small>일반 50% 고급 30% 희귀 14% 영웅 5% 전설 1% · 10연차 희귀 이상 1개 확정<br>⛽는 1분에 1씩 참 (최대 10)</small>
+ <small>일반 49.7% 고급 30% 희귀 14% 영웅 5% 전설 1% 천상 0.3% · 10연차 희귀 이상 1개 확정<br>⛽는 1분에 1씩 참 (최대 10)</small>
  <br><small>3라운드 선승. 구역 A에 코어를 설치해 지키거나 적 전멸.<br>터치: 왼쪽 드래그 이동 · 오른쪽 드래그 조준 / PC: WASD·마우스·R·Q·E·C·F</small>
  <div class="box" style="margin:14px auto;--c:#ff4655">
   <h3 style="margin:4px;color:#ff4655">🕶 암시장</h3><small>무기 6개를 따로 뽑아서 골라 산다</small><br>
@@ -51,7 +51,7 @@ small{color:#999}
 
 <script src="fps.js"></script>
 <script>
-const G={"일반":["#9aa0aa",50,10],"고급":["#5fd35f",30,18],"희귀":["#4ea1ff",14,30],"영웅":["#b86bff",5,50],"전설":["#ffb020",1,90]};
+const G={"일반":["#9aa0aa",49.7,10],"고급":["#5fd35f",30,18],"희귀":["#4ea1ff",14,30],"영웅":["#b86bff",5,50],"전설":["#ffb020",1,90],"천상":["#9ff3ff",.3,130]};
 const ADJ=[
  "낡은,녹슨,보급형,훈련용,접이식,구식,경찰용,호신용,뒷골목,사냥꾼의,묵직한,검은,짧은,숲지기의,야간,민병대,공수부대,개척자의,명사수의,할아버지의",
  "사막,정찰,돌격,전술,특공,기동,수색,야전,강습,도시,밀림,설원,해병,엄호,침투,저격수의,선봉,방패병,추적자,대장의",
@@ -63,6 +63,12 @@ const TYPE=("리볼버,권총,권총,산탄총,기관단총,리볼버,권총,권
  +"소총,소총,소총,산탄총,소총,저격총,권총,저격총,저격총,권총,저격총,소총,산탄총,산탄총,저격총,소총,권총,권총,산탄총,권총,"
  +"에너지건,".repeat(20)+"신화총,".repeat(20)).split(",");
 const ITEMS=Array.from({length:100},(_,i)=>{const g=Object.keys(G)[i/20|0];return{g,no:i+1,id:"No."+(i+1),name:ADJ[i/20|0][i%20]+" "+TYPE[i],type:TYPE[i],dmg:G[g][2]+i%20,img:"cut/"+String(i+1).padStart(3,"0")+".png"}});
+[["새벽의 리볼버","리볼버"],["여명의 권총","권총"],["천궁의 권총","권총"],["은하수 리볼버","리볼버"],
+ ["천사의 기관단총","기관단총"],["깃털 기관단총","기관단총"],["후광 기관단총","기관단총"],
+ ["성좌 돌격소총","돌격소총"],["월광 소총","소총"],["백야 소총","소총"],["창공 소총","소총"],
+ ["구름 산탄총","산탄총"],["천둥구름 산탄총","산탄총"],["북극성 저격총","저격총"],["직녀성 저격총","저격총"],
+ ["대천사","신화총"],["세라핌","신화총"],["케루빔","신화총"],["발키리","신화총"],["천상의 심판","신화총"]
+].forEach(([name,type],i)=>ITEMS.push({g:"천상",no:101+i,id:"No."+(101+i),name,type,dmg:G["천상"][2]+i,img:"cut/"+(101+i)+".png"}));
 
 let s={};
 try{s=JSON.parse(localStorage.getItem("gacha100"))||{}}catch(e){}
@@ -98,7 +104,7 @@ function detail(it){
  const c=document.createElement("button");c.className="sub";c.textContent="닫기";c.onclick=()=>$("modal").hidden=true;d.append(c);
  $("modal").hidden=false;
 }
-const PRICE={"일반":200,"고급":500,"희귀":1200,"영웅":3000,"전설":8000};
+const PRICE={"일반":200,"고급":500,"희귀":1200,"영웅":3000,"전설":8000,"천상":20000};
 function roll(){
  const cost=s.market.length?150:0;if(s.coin<cost)return;s.coin-=cost;s.market=[];
  while(s.market.length<6){const it=pick(Math.random()<.5?1:2);if(!s.market.some(m=>m.id===it.id)){const off=10+5*Math.floor(Math.random()*9);s.market.push({id:it.id,off,price:Math.round(PRICE[it.g]*(100-off)/100),sold:false})}}
@@ -119,7 +125,7 @@ function render(){
  $("mine").innerHTML=`<img src="${it.img}" alt=""><br><b>${it.name}</b><br><small>${it.g} · ${it.type} · 데미지 ${FPS.bodyDmg(it)}</small>`;
  $("mine").onclick=()=>detail(it);
  $("dex").replaceChildren(...ITEMS.map(i=>card(i,"x"+(s.own[i.id]||0),!s.own[i.id])));
- $("count").textContent=ITEMS.filter(i=>s.own[i.id]).length+"/100";
+ $("count").textContent=ITEMS.filter(i=>s.own[i.id]).length+"/"+ITEMS.length;
  tick();
 }
 function pick(min){

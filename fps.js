@@ -79,7 +79,7 @@ function shoot(){
  if(phase!=="live"&&phase!=="planted")return;
  if(P.cool>0||P.reload>0)return;
  if(P.ammo<=0){reload();return}
- P.ammo--;P.cool=K[1];flash=.06;sound(160+(opt.gun.no/20|0)*90,.12);
+ P.ammo--;P.cool=K[1];flash=.06;sound(160+(Math.min(5,opt.gun.no/20|0))*90,.12);
  let best=null,bd=1e9;
  for(const b of bots){if(b.hp<=0)continue;if(dist(P,b)<9)b.alert=b.alert||{x:P.x,y:P.y};
   const s=project(b);if(!s||s.d>=bd)continue;
