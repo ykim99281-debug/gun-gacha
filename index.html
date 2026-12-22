@@ -4,38 +4,107 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>총 뽑기</title>
-<meta name="claude:search" content="총 뽑기 게임. 1회 또는 10연차로 등급별 총을 뽑고 도감을 채운다. 어두운 배경에 등급 색 카드가 나오는 가챠 형식이다.">
 <style>
-body{margin:0;background:#12141c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:16px}
-button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 22px;margin:4px;background:#f5b301;color:#111;cursor:pointer}
-button.sub{background:#2a2e3d;color:#ccc;font-weight:400}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-width:640px;margin:14px auto}
-.card{border:2px solid var(--c);border-radius:10px;padding:8px;background:#1b1e29;animation:pop .35s both}
-.card img{width:100%;height:auto}
+body{margin:0;background:#12141c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:12px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 18px;margin:4px;background:#f5b301;color:#111;cursor:pointer}
+button:disabled{opacity:.4}
+button.sub{background:#2a2e3d;color:#ddd;font-weight:400}
+.bar{position:sticky;top:0;background:#12141c;padding:6px;z-index:1;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;max-width:640px;margin:14px auto}
+.card{border:2px solid var(--c);border-radius:10px;padding:6px;background:#1b1e29;cursor:pointer;font-size:13px}
+.card img{width:100%}
 .card b{display:block;color:var(--c)}
 .locked{opacity:.3;filter:grayscale(1)}
-@keyframes pop{from{transform:scale(.4);opacity:0}}
 small{color:#999}
+.modal{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:2}
+.modal[hidden],[hidden]{display:none}
+.box{background:#1b1e29;border:2px solid var(--c,#555);border-radius:14px;padding:16px;width:min(86vw,340px)}
+.box img{width:100%}
+#arena{position:relative;height:60vh;max-width:640px;margin:8px auto;background:linear-gradient(#20263a,#2b2118);border-radius:14px;overflow:hidden;touch-action:manipulation;user-select:none}
+.foe{position:absolute;width:64px;font-size:44px;cursor:crosshair}
+.foe i{display:block;height:6px;background:#e33;border-radius:3px}
+#gun{position:absolute;bottom:4px;left:50%;width:180px;margin-left:-90px;pointer-events:none}
 </style>
 </head>
 <body>
 <h1>🔫 총 뽑기</h1>
-<div><button id="one">1회 뽑기</button><button id="ten">10연차</button></div>
-<small id="info"></small>
-<div class="grid" id="result"></div>
-<h3>도감 <small id="count"></small></h3>
-<div class="grid" id="dex"></div>
-<button class="sub" id="reset">초기화</button>
+<div class="bar">🪙 <span id="coin"></span> · ⛽ <span id="fuel"></span></div>
+
+<div id="home">
+ <div class="box" id="mine" style="margin:8px auto"></div>
+ <button id="play">⚔️ 전투 (⛽1)</button><button class="sub" id="buy">⛽5 구매 (🪙200)</button><br>
+ <button id="one">1회 뽑기 (🪙100)</button><button id="ten">10연차 (🪙900)</button><br>
+ <small>일반 50% 고급 30% 희귀 14% 영웅 5% 전설 1% · 10연차 희귀 이상 1개 확정<br>⛽는 1분에 1씩 참 (최대 10)</small>
+ <div class="grid" id="result"></div>
+ <h3>도감 <small id="count"></small></h3>
+ <small>카드를 누르면 자세히 보기</small>
+ <div class="grid" id="dex"></div>
+ <button class="sub" id="reset">초기화</button>
+</div>
+
+<div id="game" hidden>
+ <div>⏱ <span id="time"></span>초 · 처치 <span id="kill"></span> · +🪙<span id="earn"></span></div>
+ <div id="arena"><img id="gun" alt=""></div>
+ <button class="sub" id="quit">그만하기</button>
+</div>
+
+<div class="modal" id="modal" hidden><div class="box" id="detail"></div></div>
+
 <script>
-const G={"일반":["#9aa0aa",50],"고급":["#5fd35f",30],"희귀":["#4ea1ff",14],"영웅":["#b86bff",5],"전설":["#ffb020",1]};
-const ITEMS=Array.from({length:100},(_,i)=>({g:Object.keys(G)[Math.floor(i/20)],name:"No."+(i+1),img:"img/"+String(i+1).padStart(3,"0")+".png"}));
-let s={own:{},n:0};
-try{s=JSON.parse(localStorage.getItem("gacha100"))||s}catch(e){}
+const G={"일반":["#9aa0aa",50,10],"고급":["#5fd35f",30,18],"희귀":["#4ea1ff",14,30],"영웅":["#b86bff",5,50],"전설":["#ffb020",1,90]};
+const ADJ=[
+ "낡은,녹슨,보급형,훈련용,접이식,구식,경찰용,호신용,뒷골목,사냥꾼의,묵직한,검은,짧은,숲지기의,야간,민병대,공수부대,개척자의,명사수의,할아버지의",
+ "사막,정찰,돌격,전술,특공,기동,수색,야전,강습,도시,밀림,설원,해병,엄호,침투,저격수의,선봉,방패병,추적자,대장의",
+ "푸른,서리,번개,파도,청룡,빙하,하늘,심해,유성,초음속,극광,수정,강철,폭풍,은빛,냉각,전자,바람,달빛,혜성",
+ "보랏빛,공허,그림자,차원,중력,플라즈마,암흑,성운,마력,환영,자기장,양자,맥동,분열,특이점,흑요석,망령,심판,지배자,종말",
+ "황금,태양,불사조,사자왕,제왕,용비늘,천둥신,백호,영광,화염룡,봉황,뇌신,영웅왕,패왕,빙제,천사,신성,마왕,창세,신의"].map(s=>s.split(","));
+const TYPE=("리볼버,권총,권총,산탄총,기관단총,리볼버,권총,권총,기관단총,소총,권총,권총,산탄총,소총,기관단총,돌격소총,돌격소총,소총,소총,소총,"
+ +"소총,".repeat(17)+"저격총,소총,소총,"
+ +"소총,소총,소총,산탄총,소총,저격총,권총,저격총,저격총,권총,저격총,소총,산탄총,산탄총,저격총,소총,권총,권총,산탄총,권총,"
+ +"에너지건,".repeat(20)+"신화총,".repeat(20)).split(",");
+const ITEMS=Array.from({length:100},(_,i)=>{const g=Object.keys(G)[i/20|0];return{g,no:i+1,id:"No."+(i+1),name:ADJ[i/20|0][i%20]+" "+TYPE[i],dmg:G[g][2]+i%20,img:"img/"+String(i+1).padStart(3,"0")+".png"}});
+
+let s={};
+try{s=JSON.parse(localStorage.getItem("gacha100"))||{}}catch(e){}
+function fresh(o){return Object.assign({own:{},n:0,coin:1000,fuel:10,t:Date.now(),eq:"No.1"},o)}
+s=fresh(s);s.own["No.1"]=s.own["No.1"]||1;
 const $=id=>document.getElementById(id);
+const gun=()=>ITEMS.find(i=>i.id===s.eq);
+function save(){try{localStorage.setItem("gacha100",JSON.stringify(s))}catch(e){}}
+function tick(){
+ const now=Date.now();
+ if(s.fuel>=10)s.t=now;
+ else{const k=Math.floor((now-s.t)/60000);if(k>0){s.fuel=Math.min(10,s.fuel+k);s.t+=k*60000;save()}}
+ $("coin").textContent=s.coin;$("fuel").textContent=s.fuel+"/10";
+ $("play").disabled=s.fuel<1;$("buy").disabled=s.coin<200||s.fuel>5;
+ $("one").disabled=s.coin<100;$("ten").disabled=s.coin<900;
+}
 function card(it,sub,locked){
  const d=document.createElement("div");d.className="card"+(locked?" locked":"");d.style.setProperty("--c",G[it.g][0]);
- d.innerHTML=`<img src="${it.img}" alt="">`+`<b>${it.g}</b>${it.name}<br><small>${sub}</small>`;
- return d;
+ d.innerHTML=`<img src="${it.img}" alt=""><b>${it.g}</b>${it.name}<br><small>${sub}</small>`;
+ d.onclick=()=>detail(it);return d;
+}
+function detail(it){
+ const n=s.own[it.id]||0,d=$("detail");d.style.setProperty("--c",G[it.g][0]);
+ d.innerHTML=`<img src="${it.img}" alt="" class="${n?"":"locked"}"><h2>${it.name}</h2><p style="color:${G[it.g][0]}">${it.g} · ${it.id}</p><p>공격력 ${it.dmg}<br>보유 ${n}개</p>`;
+ if(n){
+  const e=document.createElement("button");e.textContent=s.eq===it.id?"장착 중":"장착";e.disabled=s.eq===it.id;
+  e.onclick=()=>{s.eq=it.id;save();render();$("modal").hidden=true};d.append(e);
+ }
+ if(n>1){
+  const v=G[it.g][2],e=document.createElement("button");e.className="sub";e.textContent=`중복 1개 판매 (+🪙${v})`;
+  e.onclick=()=>{s.own[it.id]--;s.coin+=v;save();render();detail(it)};d.append(e);
+ }
+ const c=document.createElement("button");c.className="sub";c.textContent="닫기";c.onclick=()=>$("modal").hidden=true;d.append(c);
+ $("modal").hidden=false;
+}
+function render(){
+ const it=gun();$("mine").style.setProperty("--c",G[it.g][0]);
+ $("mine").innerHTML=`<img src="${it.img}" alt=""><br><b>${it.name}</b><br><small>${it.g} · 공격력 ${it.dmg}</small>`;
+ $("mine").onclick=()=>detail(it);
+ $("dex").replaceChildren(...ITEMS.map(i=>card(i,"x"+(s.own[i.id]||0),!s.own[i.id])));
+ $("count").textContent=ITEMS.filter(i=>s.own[i.id]).length+"/100";
+ tick();
 }
 function pick(min){
  const gs=Object.keys(G).slice(min);
@@ -43,24 +112,49 @@ function pick(min){
  for(g of gs){if((r-=G[g][1])<0)break}
  const l=ITEMS.filter(i=>i.g===g);return l[Math.floor(Math.random()*l.length)];
 }
-function draw(k){
- $("result").replaceChildren();
+function draw(k,cost){
+ if(s.coin<cost)return;s.coin-=cost;$("result").replaceChildren();
  for(let i=0;i<k;i++){
-  const it=pick(k===10&&i===9?2:0),isNew=!s.own[it.name];
-  s.own[it.name]=(s.own[it.name]||0)+1;s.n++;
-  const c=card(it,isNew?"NEW!":"중복");c.style.animationDelay=i*.08+"s";$("result").append(c);
+  const it=pick(k===10&&i===9?2:0),isNew=!s.own[it.id];
+  s.own[it.id]=(s.own[it.id]||0)+1;s.n++;
+  $("result").append(card(it,isNew?"NEW!":"중복"));
  }
- save();
+ save();render();
 }
-function save(){try{localStorage.setItem("gacha100",JSON.stringify(s))}catch(e){}dex()}
-function dex(){
- $("dex").replaceChildren(...ITEMS.map(it=>card(it,"x"+(s.own[it.name]||0),!s.own[it.name])));
- $("count").textContent=ITEMS.filter(i=>s.own[i.name]).length+"/"+ITEMS.length;
- $("info").textContent="총 "+s.n+"회 · 일반 50% 고급 30% 희귀 14% 영웅 5% 전설 1% · 10연차 희귀 이상 1개 확정";
+
+let timers=[],left,kills,earn;
+function start(){
+ tick();if(s.fuel<1)return;s.fuel--;save();tick();
+ left=30;kills=0;earn=0;$("home").hidden=true;$("game").hidden=false;$("gun").src=gun().img;hud();spawn();
+ timers=[setInterval(()=>{left--;hud();if(left<=0)end()},1000),setInterval(spawn,900)];
 }
-$("one").onclick=()=>draw(1);$("ten").onclick=()=>draw(10);
-$("reset").onclick=()=>{s={own:{},n:0};$("result").replaceChildren();save()};
-dex();
+function hud(){$("time").textContent=left;$("kill").textContent=kills;$("earn").textContent=earn}
+function spawn(){
+ const a=$("arena");if(a.querySelectorAll(".foe").length>=6)return;
+ const boss=Math.random()<.08,max=(boss?150:25)+(30-left)*2;let hp=max;
+ const f=document.createElement("div");f.className="foe";
+ f.innerHTML=`<i></i>${boss?"👹":"👾"}`;
+ f.style.left=Math.random()*(a.clientWidth-64)+"px";f.style.top=Math.random()*(a.clientHeight-160)+"px";
+ f.onpointerdown=()=>{
+  if(hp<=0)return;hp-=gun().dmg;f.firstChild.style.width=Math.max(0,hp/max*100)+"%";
+  if(hp<=0){kills++;earn+=boss?50:10;f.remove();hud()}
+ };
+ a.append(f);
+}
+function end(){
+ timers.forEach(clearInterval);document.querySelectorAll(".foe").forEach(f=>f.remove());
+ s.coin+=earn;save();$("game").hidden=true;$("home").hidden=false;render();
+ const d=$("detail");d.style.setProperty("--c","#f5b301");
+ d.innerHTML=`<h2>전투 끝</h2><p>처치 ${kills} · 🪙+${earn}</p><button>확인</button>`;
+ d.querySelector("button").onclick=()=>$("modal").hidden=true;$("modal").hidden=false;
+}
+
+$("play").onclick=start;$("quit").onclick=end;
+$("buy").onclick=()=>{if(s.coin>=200&&s.fuel<=5){s.coin-=200;s.fuel+=5;save();tick()}};
+$("one").onclick=()=>draw(1,100);$("ten").onclick=()=>draw(10,900);
+$("reset").onclick=()=>{if($("reset").textContent==="초기화"){$("reset").textContent="한 번 더 누르면 초기화";return}
+ $("reset").textContent="초기화";s=fresh({own:{"No.1":1}});$("result").replaceChildren();save();render()};
+setInterval(tick,1000);render();
 </script>
 </body>
 </html>
