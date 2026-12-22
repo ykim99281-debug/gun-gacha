@@ -4,138 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>코어 브레이크</title>
-<style>
-body{margin:0;background:#12141c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:12px}
-button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 18px;margin:4px;background:#f5b301;color:#111;cursor:pointer}
-button:disabled{opacity:.4}
-button.sub{background:#2a2e3d;color:#ddd;font-weight:400}
-.bar{position:sticky;top:0;background:#12141c;padding:6px;z-index:1;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;max-width:640px;margin:14px auto}
-.card{border:2px solid var(--c);border-radius:10px;padding:6px;background:#1b1e29;cursor:pointer;font-size:13px}
-.card img{width:100%;height:56px;object-fit:contain}
-input,select{font:inherit;background:#2a2e3d;color:#eee;border:0;border-radius:8px;padding:6px}
-.card b{display:block;color:var(--c)}
-.locked{opacity:.3;filter:grayscale(1)}
-small{color:#999}
-.modal{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:2}
-.modal[hidden],[hidden]{display:none}
-.box{background:#1b1e29;border:2px solid var(--c,#555);border-radius:14px;padding:16px;width:min(86vw,340px)}
-.box img{width:100%;max-height:120px;object-fit:contain}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1 style="letter-spacing:2px;margin:6px;background:linear-gradient(90deg,#50e6dc,#ffb347,#ff4d6d);-webkit-background-clip:text;color:transparent">CORE BREAK<br><small style="font-size:14px">코어 브레이크</small></h1>
-<div class="bar">🪙 <span id="coin"></span> · ⛽ <span id="fuel"></span></div>
+<h1>CORE BREAK</h1>
+<div class="bar">🪙 <span id="coin"></span> · ⛽ <span id="fuel"></span> · Lv.<span id="lv"></span></div>
+<nav><button data-tab="lobby">로비</button><button data-tab="gacha">뽑기</button><button data-tab="book">도감</button><a class="btn sub" href="market.html">🕶 암시장</a></nav>
 
-<div id="home">
- <div class="box" id="mine" style="margin:8px auto"></div>
- <div style="margin:8px"><input id="nick" maxlength="8" placeholder="닉네임" style="width:100px"> 
- <select id="diff"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select><br>
- 감도 <input id="sens" type="range" min="0.4" max="2.5" step="0.1"> <label><input id="auto" type="checkbox"> 자동 발사</label></div>
- <button id="play">🎯 전투 시작 (⛽1)</button><button class="sub" id="buy">⛽5 구매 (🪙200)</button><br>
- <button id="one">1회 뽑기 (🪙100)</button><button id="ten">10연차 (🪙900)</button><br>
- <small>일반 49.7% 고급 30% 희귀 14% 영웅 5% 전설 1% 천상 0.3% · 10연차 희귀 이상 1개 확정<br>⛽는 1분에 1씩 참 (최대 10)</small>
- <br><small>3라운드 선승. 구역 A에 코어를 설치해 지키거나 적 전멸.<br>터치: 왼쪽 드래그 이동 · 오른쪽 드래그 조준 / PC: WASD·마우스·R·Q·E·C·F</small>
- <div class="box" style="margin:14px auto;--c:#ff4655">
-  <h3 style="margin:4px;color:#ff4655">🕶 암시장</h3><small>무기 6개를 따로 뽑아서 골라 산다</small><br>
-  <button id="roll"></button><div class="grid" id="market"></div>
+<section id="lobby">
+ <div class="box wide" id="mine"></div>
+ <button class="big" id="play">전투 시작 (⛽1)</button><br><button class="sub" id="buy">⛽5 구매 (🪙200)</button>
+ <div class="box wide">
+  <input id="nick" maxlength="8" placeholder="닉네임" style="width:100px">
+  <select id="diff"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select>
+  <select id="map"><option value="random">랜덤 맵</option><option value="0">부두</option><option value="1">연구소</option></select><br>
+  감도 <input id="sens" type="range" min="0.4" max="2.5" step="0.1"> <label><input id="auto" type="checkbox"> 자동 발사</label><br>
+  <small>3라운드 선승 · 왼쪽 드래그 이동, 오른쪽 드래그 조준<br>PC: WASD·마우스·R·Q·E·C·F·X·V</small>
  </div>
+ <div class="box wide"><b>📅 출석</b> <button id="attend"></button></div>
+ <div class="box wide"><b>🎯 오늘의 임무</b><div id="missions"></div></div>
+ <div class="box wide"><b>📊 전적</b><div id="stats"></div></div>
+</section>
+
+<section id="gacha">
+ <button id="one">1회 뽑기 (🪙100)</button><button id="ten">10연차 (🪙900)</button><br>
+ <small>일반 49.7% 고급 30% 희귀 14% 영웅 5% 전설 1% 천상 0.3% · 10연차 희귀 이상 1개 확정</small>
  <div class="grid" id="result"></div>
+</section>
+
+<section id="book">
  <h3>도감 <small id="count"></small></h3>
- <small>카드를 누르면 자세히 보기</small>
+ <div class="box wide"><b>수집 보상</b><div id="miles"></div></div>
+ <div id="filter"></div>
  <div class="grid" id="dex"></div>
  <button class="sub" id="reset">초기화</button>
-</div>
+</section>
 
 <div class="modal" id="modal" hidden><div class="box" id="detail"></div></div>
-
+<script src="lib/three.min.js"></script>
+<script src="r3d.js"></script>
 <script src="fps.js"></script>
+<script src="common.js"></script>
 <script>
-const G={"일반":["#9aa0aa",49.7,10],"고급":["#5fd35f",30,18],"희귀":["#4ea1ff",14,30],"영웅":["#b86bff",5,50],"전설":["#ffb020",1,90],"천상":["#9ff3ff",.3,130]};
-const ADJ=[
- "낡은,녹슨,보급형,훈련용,접이식,구식,경찰용,호신용,뒷골목,사냥꾼의,묵직한,검은,짧은,숲지기의,야간,민병대,공수부대,개척자의,명사수의,할아버지의",
- "사막,정찰,돌격,전술,특공,기동,수색,야전,강습,도시,밀림,설원,해병,엄호,침투,저격수의,선봉,방패병,추적자,대장의",
- "푸른,서리,번개,파도,청룡,빙하,하늘,심해,유성,초음속,극광,수정,강철,폭풍,은빛,냉각,전자,바람,달빛,혜성",
- "보랏빛,공허,그림자,차원,중력,플라즈마,암흑,성운,마력,환영,자기장,양자,맥동,분열,특이점,흑요석,망령,심판,지배자,종말",
- "황금,태양,불사조,사자왕,제왕,용비늘,천둥신,백호,영광,화염룡,봉황,뇌신,영웅왕,패왕,빙제,천사,신성,마왕,창세,신의"].map(s=>s.split(","));
-const TYPE=("리볼버,권총,권총,산탄총,기관단총,리볼버,권총,권총,기관단총,소총,권총,권총,산탄총,소총,기관단총,돌격소총,돌격소총,소총,소총,소총,"
- +"소총,".repeat(17)+"저격총,소총,소총,"
- +"소총,소총,소총,산탄총,소총,저격총,권총,저격총,저격총,권총,저격총,소총,산탄총,산탄총,저격총,소총,권총,권총,산탄총,권총,"
- +"에너지건,".repeat(20)+"신화총,".repeat(20)).split(",");
-const ITEMS=Array.from({length:100},(_,i)=>{const g=Object.keys(G)[i/20|0];return{g,no:i+1,id:"No."+(i+1),name:ADJ[i/20|0][i%20]+" "+TYPE[i],type:TYPE[i],dmg:G[g][2]+i%20,img:"cut/"+String(i+1).padStart(3,"0")+".png"}});
-[["새벽의 리볼버","리볼버"],["여명의 권총","권총"],["천궁의 권총","권총"],["은하수 리볼버","리볼버"],
- ["천사의 기관단총","기관단총"],["깃털 기관단총","기관단총"],["후광 기관단총","기관단총"],
- ["성좌 돌격소총","돌격소총"],["월광 소총","소총"],["백야 소총","소총"],["창공 소총","소총"],
- ["구름 산탄총","산탄총"],["천둥구름 산탄총","산탄총"],["북극성 저격총","저격총"],["직녀성 저격총","저격총"],
- ["대천사","신화총"],["세라핌","신화총"],["케루빔","신화총"],["발키리","신화총"],["천상의 심판","신화총"]
-].forEach(([name,type],i)=>ITEMS.push({g:"천상",no:101+i,id:"No."+(101+i),name,type,dmg:G["천상"][2]+i,img:"cut/"+(101+i)+".png"}));
-
-let s={};
-try{s=JSON.parse(localStorage.getItem("gacha100"))||{}}catch(e){}
-function fresh(o){return Object.assign({own:{},n:0,coin:1000,fuel:10,t:Date.now(),eq:"No.1",market:[],nick:"",diff:"easy",sens:1,auto:true},o)}
-s=fresh(s);s.own["No.1"]=s.own["No.1"]||1;
-const $=id=>document.getElementById(id);
-const gun=()=>ITEMS.find(i=>i.id===s.eq);
-function save(){try{localStorage.setItem("gacha100",JSON.stringify(s))}catch(e){}}
-function tick(){
- const now=Date.now();
- if(s.fuel>=10)s.t=now;
- else{const k=Math.floor((now-s.t)/60000);if(k>0){s.fuel=Math.min(10,s.fuel+k);s.t+=k*60000;save()}}
- $("coin").textContent=s.coin;$("fuel").textContent=s.fuel+"/10";
- $("play").disabled=s.fuel<1;$("buy").disabled=s.coin<200||s.fuel>5;
- $("one").disabled=s.coin<100;$("ten").disabled=s.coin<900;
-}
-function card(it,sub,locked){
- const d=document.createElement("div");d.className="card"+(locked?" locked":"");d.style.setProperty("--c",G[it.g][0]);
- d.innerHTML=`<img src="${it.img}" alt=""><b>${it.g}</b>${it.name}<br><small>${sub}</small>`;
- d.onclick=()=>detail(it);return d;
-}
-function detail(it){
- const n=s.own[it.id]||0,d=$("detail");d.style.setProperty("--c",G[it.g][0]);
- d.innerHTML=`<img src="${it.img}" alt="" class="${n?"":"locked"}"><h2>${it.name}</h2><p style="color:${G[it.g][0]}">${it.g} · ${it.id}</p><p>${it.type} · ${FPS.KIND[it.type][3]}<br>몸통 ${FPS.bodyDmg(it)} · 머리 ${FPS.bodyDmg(it)*3}<br>탄창 ${FPS.KIND[it.type][0]} · 초당 ${(1/FPS.KIND[it.type][1]).toFixed(1)}발<br>보유 ${n}개</p>`;
- if(n){
-  const e=document.createElement("button");e.textContent=s.eq===it.id?"장착 중":"장착";e.disabled=s.eq===it.id;
-  e.onclick=()=>{s.eq=it.id;save();render();$("modal").hidden=true};d.append(e);
- }
- if(n>1){
-  const v=G[it.g][2],e=document.createElement("button");e.className="sub";e.textContent=`중복 1개 판매 (+🪙${v})`;
-  e.onclick=()=>{s.own[it.id]--;s.coin+=v;save();render();detail(it)};d.append(e);
- }
- const c=document.createElement("button");c.className="sub";c.textContent="닫기";c.onclick=()=>$("modal").hidden=true;d.append(c);
- $("modal").hidden=false;
-}
-const PRICE={"일반":200,"고급":500,"희귀":1200,"영웅":3000,"전설":8000,"천상":20000};
-function roll(){
- const cost=s.market.length?150:0;if(s.coin<cost)return;s.coin-=cost;s.market=[];
- while(s.market.length<6){const it=pick(Math.random()<.5?1:2);if(!s.market.some(m=>m.id===it.id)){const off=10+5*Math.floor(Math.random()*9);s.market.push({id:it.id,off,price:Math.round(PRICE[it.g]*(100-off)/100),sold:false})}}
- save();render();
-}
-function market(){
- $("roll").textContent=s.market.length?"새로 뽑기 (🪙150)":"암시장 뽑기 (무료)";$("roll").disabled=s.market.length>0&&s.coin<150;
- $("market").replaceChildren(...s.market.map(m=>{
-  const it=ITEMS.find(i=>i.id===m.id),d=card(it,`-${m.off}%`),b=document.createElement("button");
-  b.textContent=m.sold?"구매 완료":"🪙"+m.price;b.disabled=m.sold||s.coin<m.price;b.style.cssText="padding:6px 10px;font-size:13px";
-  b.onclick=e=>{e.stopPropagation();if(m.sold||s.coin<m.price)return;s.coin-=m.price;s.own[it.id]=(s.own[it.id]||0)+1;m.sold=true;save();render();detail(it)};
-  d.append(document.createElement("br"),b);return d;
- }));
+let filter="전체";
+const level=()=>1+Math.floor(s.xp/500);
+const MISSIONS=[["kills",10,300,"적 10명 처치"],["heads",5,400,"헤드샷 5번"],["wins",1,500,"전투 1번 승리"],["draws",10,200,"총 10번 뽑기"]];
+const MILES=[[10,500],[25,1500],[50,4000],[80,8000],[120,20000]];
+function row(text,label,off,on){
+ const r=document.createElement("div");r.className="row";r.innerHTML=`<span>${text}</span>`;
+ const b=document.createElement("button");b.textContent=label;b.disabled=off;b.onclick=on;r.append(b);return r;
 }
 function render(){
- market();
- const it=gun();$("mine").style.setProperty("--c",G[it.g][0]);
- $("mine").innerHTML=`<img src="${it.img}" alt=""><br><b>${it.name}</b><br><small>${it.g} · ${it.type} · 데미지 ${FPS.bodyDmg(it)}</small>`;
- $("mine").onclick=()=>detail(it);
- $("dex").replaceChildren(...ITEMS.map(i=>card(i,"x"+(s.own[i.id]||0),!s.own[i.id])));
- $("count").textContent=ITEMS.filter(i=>s.own[i.id]).length+"/"+ITEMS.length;
- tick();
+ const it=gun(),d=daily(),owned=ITEMS.filter(i=>s.own[i.id]).length;
+ $("mine").style.setProperty("--c",G[it.g][0]);
+ $("mine").innerHTML=`<img src="${it.img}" alt=""><br><b>${it.name}</b><br><small>${it.g} · ${it.type} · 데미지 ${FPS.bodyDmg(it)}</small><div class="xp"><i style="width:${s.xp%500/5}%"></i></div><small>Lv.${level()} · 다음까지 ${500-s.xp%500} XP (레벨업 🪙300)</small>`;
+ $("mine").onclick=()=>detail(it);$("lv").textContent=level();
+ $("attend").textContent=s.attend===today()?"오늘 받음":"받기 (🪙300 + ⛽3)";$("attend").disabled=s.attend===today();
+ $("missions").replaceChildren(...MISSIONS.map(([k,n,c,t])=>row(`${t} <small>${Math.min(d[k],n)}/${n}</small>`,d.got[k]?"완료":"🪙"+c,d.got[k]||d[k]<n,()=>{d.got[k]=1;s.coin+=c;save();render()})));
+ const st=s.stats;$("stats").innerHTML=`${st.games}전 ${st.wins}승 · 처치 ${st.kills} · 헤드샷 ${st.heads}`;
+ $("miles").replaceChildren(...MILES.map(([n,c])=>row(`총 ${n}종 <small>${Math.min(owned,n)}/${n}</small>`,s.miles[n]?"완료":"🪙"+c,s.miles[n]||owned<n,()=>{s.miles[n]=1;s.coin+=c;save();render()})));
+ $("filter").replaceChildren(...["전체",...Object.keys(G)].map(g=>{const b=document.createElement("button");b.textContent=g;b.className=g===filter?"on":"sub";b.onclick=()=>{filter=g;render()};return b}));
+ $("dex").replaceChildren(...ITEMS.filter(i=>filter==="전체"||i.g===filter).map(i=>card(i,"x"+(s.own[i.id]||0),!s.own[i.id])));
+ $("count").textContent=owned+"/"+ITEMS.length;
+ buttons();
 }
-function pick(min){
- const gs=Object.keys(G).slice(min);
- let r=Math.random()*gs.reduce((a,g)=>a+G[g][1],0),g=gs[0];
- for(g of gs){if((r-=G[g][1])<0)break}
- const l=ITEMS.filter(i=>i.g===g);return l[Math.floor(Math.random()*l.length)];
+function buttons(){tick();$("play").disabled=s.fuel<1;$("buy").disabled=s.coin<200||s.fuel>5;$("one").disabled=s.coin<100;$("ten").disabled=s.coin<900}
+function tab(t){
+ for(const id of ["lobby","gacha","book"])$(id).hidden=id!==t;
+ document.querySelectorAll("[data-tab]").forEach(b=>b.className=b.dataset.tab===t?"on":"sub");
 }
 function draw(k,cost){
- if(s.coin<cost)return;s.coin-=cost;$("result").replaceChildren();
+ if(s.coin<cost)return;s.coin-=cost;$("result").replaceChildren();daily().draws+=k;
  for(let i=0;i<k;i++){
   const it=pick(k===10&&i===9?2:0),isNew=!s.own[it.id];
   s.own[it.id]=(s.own[it.id]||0)+1;s.n++;
@@ -143,24 +82,28 @@ function draw(k,cost){
  }
  save();render();
 }
-
 function start(){
  tick();if(s.fuel<1)return;s.fuel--;save();tick();
- FPS.start({gun:gun(),loadout:[...new Set([gun(),...ITEMS.filter(i=>s.own[i.id]).sort((a,b)=>FPS.bodyDmg(b)-FPS.bodyDmg(a)).slice(0,4)])],diff:s.diff,sens:+s.sens,auto:s.auto,nick:s.nick||"나",done:r=>{
-  s.coin+=r.earn;save();render();
-  const d=$("detail");d.style.setProperty("--c","#f5b301");
-  d.innerHTML=`<h2>${r.won?"승리!":r.lose>=3?"패배":"중간 종료"}</h2><p>${r.win} : ${r.lose} · 처치 ${r.kills} · 🪙+${r.earn}</p><button>확인</button>`;
-  d.querySelector("button").onclick=()=>$("modal").hidden=true;$("modal").hidden=false;
+ FPS.start({gun:gun(),loadout:[...new Set([gun(),...ITEMS.filter(i=>s.own[i.id]).sort((a,b)=>FPS.bodyDmg(b)-FPS.bodyDmg(a)).slice(0,4)])],
+  map:s.map==="random"?Math.random()*2|0:+s.map,diff:s.diff,sens:+s.sens,auto:s.auto,nick:s.nick||"나",done:r=>{
+  const d=daily(),before=level(),xp=r.kills*40+r.win*100;
+  s.coin+=r.earn;s.xp+=xp;s.coin+=(level()-before)*300;
+  d.kills+=r.kills;d.heads+=r.heads;s.stats.kills+=r.kills;s.stats.heads+=r.heads;
+  if(r.won||r.lose>=3){s.stats.games++;if(r.won){s.stats.wins++;d.wins++}}
+  save();render();
+  popup(`<h2>${r.won?"승리!":r.lose>=3?"패배":"중간 종료"}</h2><p>${r.win} : ${r.lose} · 처치 ${r.kills} · 헤드샷 ${r.heads}<br>🪙+${r.earn} · XP+${xp}${level()>before?"<br><b>레벨 업!</b>":""}</p>`);
  }});
 }
-
 $("play").onclick=start;
-$("buy").onclick=()=>{if(s.coin>=200&&s.fuel<=5){s.coin-=200;s.fuel+=5;save();tick()}};
-$("roll").onclick=roll;$("one").onclick=()=>draw(1,100);$("ten").onclick=()=>draw(10,900);
+$("buy").onclick=()=>{if(s.coin>=200&&s.fuel<=5){s.coin-=200;s.fuel+=5;save();buttons()}};
+$("one").onclick=()=>draw(1,100);$("ten").onclick=()=>draw(10,900);
+$("attend").onclick=()=>{if(s.attend===today())return;s.attend=today();s.coin+=300;s.fuel=Math.min(10,s.fuel+3);save();render()};
 $("reset").onclick=()=>{if($("reset").textContent==="초기화"){$("reset").textContent="한 번 더 누르면 초기화";return}
- $("reset").textContent="초기화";s=fresh({own:{"No.1":1}});$("result").replaceChildren();save();render()};
-for(const k of ["nick","diff","sens","auto"]){const e=$(k),p=k==="auto"?"checked":"value";e[p]=s[k];e.oninput=()=>{s[k]=e[p];save()}}
-setInterval(tick,1000);render();
+ $("reset").textContent="초기화";s=fresh({own:{"No.1":1}});$("result").replaceChildren();save();load();render()};
+function load(){for(const k of ["nick","diff","map","sens","auto"]){const e=$(k),p=k==="auto"?"checked":"value";e[p]=s[k];e.oninput=()=>{s[k]=e[p];save()}}}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
+load();tab("lobby");setInterval(buttons,1000);render();
 </script>
 </body>
 </html>

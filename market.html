@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>암시장 · 코어 브레이크</title>
+<link rel="stylesheet" href="style.css">
+<style>body{background:radial-gradient(circle at 50% 0,#3a0f1c,#0b0709 60%) fixed}</style>
+</head>
+<body>
+<h1>🕶 BLACK MARKET</h1>
+<div class="bar">🪙 <span id="coin"></span></div>
+<a class="btn sub" href="./">← 게임으로</a>
+<p><small>희귀 이상 위주로 무기 6개를 따로 뽑아 할인가에 산다. 처음은 무료, 새로 뽑기는 150코인.</small></p>
+<button id="roll"></button>
+<div class="grid" id="market"></div>
+<div class="modal" id="modal" hidden><div class="box" id="detail"></div></div>
+<script src="fps.js"></script>
+<script src="common.js"></script>
+<script>
+function roll(){
+ const cost=s.market.length?150:0;if(s.coin<cost)return;s.coin-=cost;s.market=[];
+ while(s.market.length<6){const it=pick(Math.random()<.5?1:2);if(!s.market.some(m=>m.id===it.id)){const off=10+5*Math.floor(Math.random()*9);s.market.push({id:it.id,off,price:Math.round(PRICE[it.g]*(100-off)/100),sold:false})}}
+ save();render();
+}
+function render(){
+ tick();$("roll").textContent=s.market.length?"새로 뽑기 (🪙150)":"암시장 뽑기 (무료)";$("roll").disabled=s.market.length>0&&s.coin<150;
+ $("market").replaceChildren(...s.market.map(m=>{
+  const it=ITEMS.find(i=>i.id===m.id),d=card(it,`-${m.off}%`),b=document.createElement("button");
+  b.textContent=m.sold?"구매 완료":"🪙"+m.price;b.disabled=m.sold||s.coin<m.price;b.style.cssText="padding:6px 10px;font-size:13px";
+  b.onclick=e=>{e.stopPropagation();if(m.sold||s.coin<m.price)return;s.coin-=m.price;s.own[it.id]=(s.own[it.id]||0)+1;m.sold=true;save();render();detail(it)};
+  d.append(document.createElement("br"),b);return d;
+ }));
+}
+$("roll").onclick=roll;addEventListener("pageshow",e=>{if(e.persisted)location.reload()});render();
+</script>
+</body>
+</html>
