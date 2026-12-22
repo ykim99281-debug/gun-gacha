@@ -20,10 +20,6 @@ small{color:#999}
 .modal[hidden],[hidden]{display:none}
 .box{background:#1b1e29;border:2px solid var(--c,#555);border-radius:14px;padding:16px;width:min(86vw,340px)}
 .box img{width:100%}
-#arena{position:relative;height:60vh;max-width:640px;margin:8px auto;background:linear-gradient(#20263a,#2b2118);border-radius:14px;overflow:hidden;touch-action:manipulation;user-select:none}
-.foe{position:absolute;width:64px;font-size:44px;cursor:crosshair}
-.foe i{display:block;height:6px;background:#e33;border-radius:3px}
-#gun{position:absolute;bottom:4px;left:50%;width:180px;margin-left:-90px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -32,9 +28,10 @@ small{color:#999}
 
 <div id="home">
  <div class="box" id="mine" style="margin:8px auto"></div>
- <button id="play">⚔️ 전투 (⛽1)</button><button class="sub" id="buy">⛽5 구매 (🪙200)</button><br>
+ <button id="play">🎯 코어 브레이크 (⛽1)</button><button class="sub" id="buy">⛽5 구매 (🪙200)</button><br>
  <button id="one">1회 뽑기 (🪙100)</button><button id="ten">10연차 (🪙900)</button><br>
  <small>일반 50% 고급 30% 희귀 14% 영웅 5% 전설 1% · 10연차 희귀 이상 1개 확정<br>⛽는 1분에 1씩 참 (최대 10)</small>
+ <br><small>3라운드 선승. 구역 A에 코어를 설치해 지키거나 적 전멸.<br>터치: 왼쪽 드래그 이동 · 오른쪽 드래그 조준 / PC: WASD·마우스·R·Q·E·C·F</small>
  <div class="grid" id="result"></div>
  <h3>도감 <small id="count"></small></h3>
  <small>카드를 누르면 자세히 보기</small>
@@ -42,14 +39,9 @@ small{color:#999}
  <button class="sub" id="reset">초기화</button>
 </div>
 
-<div id="game" hidden>
- <div>⏱ <span id="time"></span>초 · 처치 <span id="kill"></span> · +🪙<span id="earn"></span></div>
- <div id="arena"><img id="gun" alt=""></div>
- <button class="sub" id="quit">그만하기</button>
-</div>
-
 <div class="modal" id="modal" hidden><div class="box" id="detail"></div></div>
 
+<script src="fps.js"></script>
 <script>
 const G={"일반":["#9aa0aa",50,10],"고급":["#5fd35f",30,18],"희귀":["#4ea1ff",14,30],"영웅":["#b86bff",5,50],"전설":["#ffb020",1,90]};
 const ADJ=[
@@ -122,34 +114,17 @@ function draw(k,cost){
  save();render();
 }
 
-let timers=[],left,kills,earn;
 function start(){
  tick();if(s.fuel<1)return;s.fuel--;save();tick();
- left=30;kills=0;earn=0;$("home").hidden=true;$("game").hidden=false;$("gun").src=gun().img;hud();spawn();
- timers=[setInterval(()=>{left--;hud();if(left<=0)end()},1000),setInterval(spawn,900)];
-}
-function hud(){$("time").textContent=left;$("kill").textContent=kills;$("earn").textContent=earn}
-function spawn(){
- const a=$("arena");if(a.querySelectorAll(".foe").length>=6)return;
- const boss=Math.random()<.08,max=(boss?150:25)+(30-left)*2;let hp=max;
- const f=document.createElement("div");f.className="foe";
- f.innerHTML=`<i></i>${boss?"👹":"👾"}`;
- f.style.left=Math.random()*(a.clientWidth-64)+"px";f.style.top=Math.random()*(a.clientHeight-160)+"px";
- f.onpointerdown=()=>{
-  if(hp<=0)return;hp-=gun().dmg;f.firstChild.style.width=Math.max(0,hp/max*100)+"%";
-  if(hp<=0){kills++;earn+=boss?50:10;f.remove();hud()}
- };
- a.append(f);
-}
-function end(){
- timers.forEach(clearInterval);document.querySelectorAll(".foe").forEach(f=>f.remove());
- s.coin+=earn;save();$("game").hidden=true;$("home").hidden=false;render();
- const d=$("detail");d.style.setProperty("--c","#f5b301");
- d.innerHTML=`<h2>전투 끝</h2><p>처치 ${kills} · 🪙+${earn}</p><button>확인</button>`;
- d.querySelector("button").onclick=()=>$("modal").hidden=true;$("modal").hidden=false;
+ FPS.start({gun:gun(),done:r=>{
+  s.coin+=r.earn;save();render();
+  const d=$("detail");d.style.setProperty("--c","#f5b301");
+  d.innerHTML=`<h2>${r.won?"승리!":r.lose>=3?"패배":"중간 종료"}</h2><p>${r.win} : ${r.lose} · 처치 ${r.kills} · 🪙+${r.earn}</p><button>확인</button>`;
+  d.querySelector("button").onclick=()=>$("modal").hidden=true;$("modal").hidden=false;
+ }});
 }
 
-$("play").onclick=start;$("quit").onclick=end;
+$("play").onclick=start;
 $("buy").onclick=()=>{if(s.coin>=200&&s.fuel<=5){s.coin-=200;s.fuel+=5;save();tick()}};
 $("one").onclick=()=>draw(1,100);$("ten").onclick=()=>draw(10,900);
 $("reset").onclick=()=>{if($("reset").textContent==="초기화"){$("reset").textContent="한 번 더 누르면 초기화";return}
