@@ -103,8 +103,8 @@ function render(S){
   const moved=Math.hypot(b.x-m.position.x,b.y-m.position.z);u.walk+=moved*14;
   m.position.set(b.x,0,b.y);m.rotation.y=-Math.atan2(P.y-b.y,P.x-b.x);
   u.legs.forEach((l,j)=>l.rotation.z=moved>.001?Math.sin(u.walk+j*Math.PI)*.6:0);
-  u.mats.forEach(x=>x.emissive.setHex(b.hit>0?0xffffff:0));
-  u.flash.visible=b.flash>0;u.hp.scale.set(.32*Math.max(0,b.hp)/100,.025,1);
+  u.mats.forEach(x=>x.emissive.setHex(b.hit>0?0x884444:0));
+  u.flash.visible=b.flash>0;u.hp.scale.set(.32*Math.max(0,b.hp)/(b.max||100),.025,1);
  });
  while(smokeMeshes.length<smokes.length){const s=new THREE.Group();for(let i=0;i<7;i++){const q=new THREE.Mesh(new THREE.SphereGeometry(i?.65:1,16,12),mat(0xaebdd2,{transparent:true,opacity:i?.55:.85,depthWrite:false,side:THREE.DoubleSide}));if(i)q.position.set(Math.cos(i*1.05)*.55,(i%3)*.25,Math.sin(i*1.05)*.55);s.add(q)}scene.add(s);smokeMeshes.push(s)}
  smokeMeshes.forEach((s,i)=>{const o=smokes[i];s.visible=!!o;if(o){s.position.set(o.x,.45,o.y);s.rotation.y+=dt*.5}});

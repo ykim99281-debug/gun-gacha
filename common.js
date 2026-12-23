@@ -21,9 +21,11 @@ const ITEMS=Array.from({length:100},(_,i)=>{const g=Object.keys(G)[i/20|0];retur
 const PRICE={"일반":200,"고급":500,"희귀":1200,"영웅":3000,"전설":8000,"천상":20000};
 let s={};
 try{s=JSON.parse(localStorage.getItem("gacha100"))||{}}catch(e){}
-function fresh(o){return Object.assign({own:{},n:0,coin:1000,fuel:10,t:Date.now(),eq:"No.1",market:[],nick:"",diff:"easy",sens:1,auto:true,map:"random",xp:0,stats:{games:0,wins:0,kills:0,heads:0},daily:{},attend:"",miles:{}},o)}
+function fresh(o){return Object.assign({own:{},n:0,coin:1000,fuel:10,t:Date.now(),eq:"No.1",up:{},market:[],nick:"",diff:"easy",sens:1,auto:true,map:"random",xp:0,stats:{games:0,wins:0,kills:0,heads:0},daily:{},attend:"",miles:{}},o)}
 s=fresh(s);s.own["No.1"]=s.own["No.1"]||1;
 const $=id=>document.getElementById(id);
+const UPCOST={"일반":100,"고급":200,"희귀":400,"영웅":800,"전설":1500,"천상":3000};
+const RATE=[100,100,90,80,70,60,50,40,30,20];
 const gun=()=>ITEMS.find(i=>i.id===s.eq)||ITEMS[0];
 function save(){try{localStorage.setItem("gacha100",JSON.stringify(s))}catch(e){}}
 const today=()=>new Date().toLocaleDateString("sv");
@@ -45,10 +47,16 @@ function popup(html,color="#f5b301"){
 }
 function detail(it){
  const n=s.own[it.id]||0,d=$("detail");d.style.setProperty("--c",G[it.g][0]);
- d.innerHTML=`<img src="${it.img}" alt="" class="${n?"":"locked"}"><h2>${it.name}</h2><p style="color:${G[it.g][0]}">${it.g} · ${it.id}</p><p>${it.type} · ${FPS.KIND[it.type][3]}<br>몸통 ${FPS.bodyDmg(it)} · 머리 ${FPS.bodyDmg(it)*3}<br>탄창 ${FPS.KIND[it.type][0]} · 초당 ${(1/FPS.KIND[it.type][1]).toFixed(1)}발<br>보유 ${n}개</p>`;
+ d.innerHTML=`<img src="${it.img}" alt="" class="${n?"":"locked"}"><h2>${it.name}${s.up[it.id]?` <span style="color:#17e5b4">+${s.up[it.id]}</span>`:""}</h2><p style="color:${G[it.g][0]}">${it.g} · ${it.id}</p><p>${it.type} · ${FPS.KIND[it.type][3]}<br>몸통 ${FPS.bodyDmg(it)} · 머리 ${FPS.bodyDmg(it)*3}<br>탄창 ${FPS.KIND[it.type][0]} · 초당 ${(1/FPS.KIND[it.type][1]).toFixed(1)}발<br>보유 ${n}개</p>`;
  if(n){
   const e=document.createElement("button");e.textContent=s.eq===it.id?"장착 중":"장착";e.disabled=s.eq===it.id;
   e.onclick=()=>{s.eq=it.id;save();render();$("modal").hidden=true};d.append(e);
+ }
+ const lv=s.up[it.id]||0;
+ if(n&&lv<10){
+  const cost=UPCOST[it.g]*(lv+1),e=document.createElement("button");e.textContent=`⚒ 강화 ${RATE[lv]}% (🪙${cost})`;e.disabled=s.coin<cost;
+  e.onclick=()=>{if(s.coin<cost)return;s.coin-=cost;const ok=Math.random()*100<RATE[lv];if(ok)s.up[it.id]=lv+1;save();render();detail(it);
+   const m=document.createElement("p");m.textContent=ok?`✨ 강화 성공! +${lv+1}`:"💥 강화 실패 (단계는 유지)";m.style.color=ok?"#17e5b4":"#ff4655";$("detail").prepend(m)};d.append(e);
  }
  if(n>1){
   const v=G[it.g][2],e=document.createElement("button");e.className="sub";e.textContent=`중복 1개 판매 (+🪙${v})`;

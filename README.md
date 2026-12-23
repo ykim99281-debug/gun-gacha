@@ -5,6 +5,8 @@
 - 게임: https://ykim99281-debug.github.io/gun-gacha/
 - 암시장: https://ykim99281-debug.github.io/gun-gacha/market.html
 
+- 총 강화: 도감에서 총을 눌러 +10까지 (1단계당 데미지 8%↑, 실패해도 단계 유지)
+
 ## 파일
 - `index.html` 로비·뽑기·도감 / `market.html` 암시장
 - `common.js` 총 데이터·저장 / `fps.js` 전투 규칙·HUD / `r3d.js` 3D 화면

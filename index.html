@@ -57,7 +57,7 @@ function row(text,label,off,on){
 function render(){
  const it=gun(),d=daily(),owned=ITEMS.filter(i=>s.own[i.id]).length;
  $("mine").style.setProperty("--c",G[it.g][0]);
- $("mine").innerHTML=`<img src="${it.img}" alt=""><br><b>${it.name}</b><br><small>${it.g} · ${it.type} · 데미지 ${FPS.bodyDmg(it)}</small><div class="xp"><i style="width:${s.xp%500/5}%"></i></div><small>Lv.${level()} · 다음까지 ${500-s.xp%500} XP (레벨업 🪙300)</small>`;
+ $("mine").innerHTML=`<img src="${it.img}" alt=""><br><b>${it.name}${s.up[it.id]?" +"+s.up[it.id]:""}</b><br><small>${it.g} · ${it.type} · 데미지 ${FPS.bodyDmg(it)}</small><div class="xp"><i style="width:${s.xp%500/5}%"></i></div><small>Lv.${level()} · 다음까지 ${500-s.xp%500} XP (레벨업 🪙300)</small>`;
  $("mine").onclick=()=>detail(it);$("lv").textContent=level();
  $("attend").textContent=s.attend===today()?"오늘 받음":"받기 (🪙300 + ⛽3)";$("attend").disabled=s.attend===today();
  $("missions").replaceChildren(...MISSIONS.map(([k,n,c,t])=>row(`${t} <small>${Math.min(d[k],n)}/${n}</small>`,d.got[k]?"완료":"🪙"+c,d.got[k]||d[k]<n,()=>{d.got[k]=1;s.coin+=c;save();render()})));
