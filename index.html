@@ -13,6 +13,7 @@
 
 <section id="lobby">
  <div class="box wide" id="mine"></div>
+ <div class="box wide"><b>🧑‍🚀 요원</b><div id="agents"></div></div>
  <button class="big" id="play">전투 시작 (⛽1)</button><br><button class="sub" id="buy">⛽5 구매 (🪙200)</button>
  <div class="box wide">
   <input id="nick" maxlength="8" placeholder="닉네임" style="width:100px">
@@ -59,6 +60,8 @@ function render(){
  $("mine").style.setProperty("--c",G[it.g][0]);
  $("mine").innerHTML=`<img src="${it.img}" alt=""><br><b>${it.name}${s.up[it.id]?" +"+s.up[it.id]:""}</b><br><small>${it.g} · ${it.type} · 데미지 ${FPS.bodyDmg(it)}</small><div class="xp"><i style="width:${s.xp%500/5}%"></i></div><small>Lv.${level()} · 다음까지 ${500-s.xp%500} XP (레벨업 🪙300)</small>`;
  $("mine").onclick=()=>detail(it);$("lv").textContent=level();
+ $("agents").replaceChildren(...Object.entries(FPS.AGENTS).map(([id,a])=>{const b=document.createElement("button");b.className=s.agent===id?"on":"sub";
+  b.innerHTML=`${a.name} <small style="color:inherit">${a.desc}</small><br>${a.skills.map(k=>FPS.ICON[k]+FPS.SKILL[k]).join(" ")}`;b.style.fontSize="13px";b.onclick=()=>{s.agent=id;save();render()};return b}));
  $("attend").textContent=s.attend===today()?"오늘 받음":"받기 (🪙300 + ⛽3)";$("attend").disabled=s.attend===today();
  $("missions").replaceChildren(...MISSIONS.map(([k,n,c,t])=>row(`${t} <small>${Math.min(d[k],n)}/${n}</small>`,d.got[k]?"완료":"🪙"+c,d.got[k]||d[k]<n,()=>{d.got[k]=1;s.coin+=c;save();render()})));
  const st=s.stats;$("stats").innerHTML=`${st.games}전 ${st.wins}승 · 처치 ${st.kills} · 헤드샷 ${st.heads}`;
@@ -85,7 +88,7 @@ function draw(k,cost){
 function start(){
  tick();if(s.fuel<1)return;s.fuel--;save();tick();
  FPS.start({gun:gun(),loadout:[...new Set([gun(),...ITEMS.filter(i=>s.own[i.id]).sort((a,b)=>FPS.bodyDmg(b)-FPS.bodyDmg(a)).slice(0,4)])],
-  map:s.map==="random"?Math.random()*2|0:+s.map,diff:s.diff,sens:+s.sens,auto:s.auto,nick:s.nick||"나",done:r=>{
+  map:s.map==="random"?Math.random()*2|0:+s.map,agent:s.agent,diff:s.diff,sens:+s.sens,auto:s.auto,nick:s.nick||"나",done:r=>{
   const d=daily(),before=level(),xp=r.kills*40+r.win*100;
   s.coin+=r.earn;s.xp+=xp;s.coin+=(level()-before)*300;
   d.kills+=r.kills;d.heads+=r.heads;s.stats.kills+=r.kills;s.stats.heads+=r.heads;

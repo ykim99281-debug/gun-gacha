@@ -1,6 +1,6 @@
 // 3D 렌더러 (Three.js r128). 지도 1칸 = 1, 눈높이 0.5
 const R3=(()=>{
-let ren,scene,cam,vscene,vcam,gun,gunKey,botMeshes=[],botRef,smokeMeshes=[],coreMesh,strikeMesh,fx=[],flashLight;
+let ren,scene,cam,vscene,vcam,gun,gunKey,botMeshes=[],nadeMeshes=[],botRef,smokeMeshes=[],coreMesh,strikeMesh,fx=[],flashLight;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const mat=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o});
 const glow=(c,o={})=>new THREE.MeshBasicMaterial({color:c,...o});
@@ -43,25 +43,25 @@ function init(canvas,M){
  for(let i=0;i<60;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.05,4,4),glow(0xffffff,{fog:false}));const q=i*2.4;s.position.set(12+Math.cos(q)*26,6+(i*17%13),8+Math.sin(q)*26);scene.add(s)}
  vscene=new THREE.Scene();vcam=new THREE.PerspectiveCamera(50,16/9,.01,10);
  vscene.add(new THREE.HemisphereLight(0xffffff,0x444455,.95));const l=new THREE.DirectionalLight(0xffffff,.7);l.position.set(-1,2,1);vscene.add(l);
- botMeshes=[];botRef=null;smokeMeshes=[];fx=[];gun=null;gunKey=null;
+ botMeshes=[];nadeMeshes=[];botRef=null;smokeMeshes=[];fx=[];gun=null;gunKey=null;
  coreMesh=new THREE.Group();cyl(coreMesh,.12,.22,mat(0x333a48),0,.11,0);coreMesh.userData.orb=new THREE.Mesh(new THREE.OctahedronGeometry(.1),glow(0xffd23f));coreMesh.userData.orb.position.y=.34;coreMesh.add(coreMesh.userData.orb);
  cyl(coreMesh,.015,6,glow(0xff5a3c,{transparent:true,opacity:.5}),0,3,0);scene.add(coreMesh);
  strikeMesh=cyl(scene,2.6,8,glow(0xff4655,{transparent:true,opacity:.25,side:THREE.DoubleSide,depthWrite:false}),0,4,0);
 }
 // 높이 0.8 인간형. 머리는 0.56 위
-function makeBot(name){
+function makeBot(name,ally){
  const g=new THREE.Group(),u={parts:[]},P=(m)=>{u.parts.push(m);return m};
- const red=mat(0xc3364a),dark=mat(0x222733),skin=mat(0xe8b48c),armor=mat(0x6e1c2c);
+ const red=mat(ally?0x1fa896:0xc3364a),dark=mat(0x222733),skin=mat(0xe8b48c),armor=mat(ally?0x11564f:0x6e1c2c);
  u.legs=[-1,1].map(s=>{const l=new THREE.Group();l.position.set(0,.27,s*.055);P(box(l,.08,.27,.08,dark,0,-.135,0));box(l,.11,.04,.085,mat(0x111111),.015,-.25,0);g.add(l);return l});
  P(box(g,.12,.29,.23,red,0,.415,0));P(box(g,.145,.17,.2,armor,.005,.44,0));box(g,.01,.03,.06,glow(0xffb347),.08,.48,.04);
  for(const s of [-1,1]){const a=P(box(g,.07,.24,.065,armor,.04,.42,s*.15));a.rotation.z=.5}
  box(g,.26,.05,.04,mat(0x0d0f14),.17,.4,.07);
  const head=P(new THREE.Mesh(new THREE.SphereGeometry(.085,14,12),skin));head.position.set(0,.66,0);g.add(head);
  const helm=P(new THREE.Mesh(new THREE.SphereGeometry(.097,14,8,0,Math.PI*2,0,Math.PI/2),mat(0x3a4050)));helm.position.set(0,.67,0);g.add(helm);
- box(g,.02,.028,.12,glow(0xff5a3c),.085,.665,0);
+ box(g,.02,.028,.12,glow(ally?0x7fffe6:0xff5a3c),.085,.665,0);
  u.flash=new THREE.Mesh(new THREE.OctahedronGeometry(.05),glow(0xffd23f));u.flash.position.set(.33,.4,.07);g.add(u.flash);
- u.name=label(name,"#ff8a95");u.name.scale.set(.5,.125,1);u.name.position.y=.95;g.add(u.name);
- u.hp=new THREE.Sprite(new THREE.SpriteMaterial({color:0xff4655}));u.hp.position.y=.86;g.add(u.hp);
+ u.name=label(name,ally?"#7fffe6":"#ff8a95");u.name.scale.set(.5,.125,1);u.name.position.y=.95;g.add(u.name);
+ u.hp=new THREE.Sprite(new THREE.SpriteMaterial({color:ally?0x17e5b4:0xff4655}));u.hp.position.y=.86;g.add(u.hp);
  u.mats=[...new Set(u.parts.map(m=>m.material))];u.dead=0;u.walk=0;g.userData=u;scene.add(g);return g;
 }
 // 총 종류별 1인칭 모델. 앞쪽이 -z
@@ -93,15 +93,17 @@ function tracer(from,to,color=0xffe08a){
  const m=new THREE.Line(g,new THREE.LineBasicMaterial({color,transparent:true,opacity:.8}));scene.add(m);fx.push({m,t:.07});
 }
 function render(S){
- const {P,bots,smokes,core,strike,dt,fov,hor,ads,flash,kind,color,move,reload,scope}=S;
+ const {P,bots,roster,nades,smokes,core,strike,dt,fov,hor,ads,flash,kind,color,move,reload,scope}=S;
  cam.fov=2*Math.atan(Math.tan(fov/2)*9/16)*180/Math.PI;cam.setViewOffset(640,360,0,-hor,640,360);
  cam.position.set(P.x,.5,P.y);cam.lookAt(P.x+Math.cos(P.a),.5,P.y+Math.sin(P.a));
- if(botRef!==bots){botMeshes.forEach(m=>scene.remove(m));botMeshes=bots.map(b=>makeBot(b.name));botRef=bots}
+ if(botRef!==roster){botMeshes.forEach(m=>scene.remove(m));botMeshes=bots.map(b=>makeBot(b.name,b.ally));botRef=roster}
+ while(nadeMeshes.length<nades.length){const n=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),glow(0xffb347));scene.add(n);nadeMeshes.push(n)}
+ nadeMeshes.forEach((m,i)=>{const n=nades[i];m.visible=!!n;if(n)m.position.set(n.x,.09+Math.abs(Math.sin(n.t*9))*n.t*.5,n.y)});
  bots.forEach((b,i)=>{
   const m=botMeshes[i],u=m.userData;
   if(b.hp<=0){u.dead+=dt;m.rotation.z=Math.min(1,u.dead*3)*1.45;m.visible=u.dead<1.6;u.hp.visible=u.name.visible=u.flash.visible=false;return}
   const moved=Math.hypot(b.x-m.position.x,b.y-m.position.z);u.walk+=moved*14;
-  m.position.set(b.x,0,b.y);m.rotation.y=-Math.atan2(P.y-b.y,P.x-b.x);
+  m.position.set(b.x,0,b.y);const to=b.face||P;m.rotation.y=-Math.atan2(to.y-b.y,to.x-b.x);
   u.legs.forEach((l,j)=>l.rotation.z=moved>.001?Math.sin(u.walk+j*Math.PI)*.6:0);
   u.mats.forEach(x=>x.emissive.setHex(b.hit>0?0x884444:0));
   u.flash.visible=b.flash>0;u.hp.scale.set(.32*Math.max(0,b.hp)/(b.max||100),.025,1);
