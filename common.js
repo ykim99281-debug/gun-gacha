@@ -21,7 +21,7 @@ const ITEMS=Array.from({length:100},(_,i)=>{const g=Object.keys(G)[i/20|0];retur
 const PRICE={"일반":200,"고급":500,"희귀":1200,"영웅":3000,"전설":8000,"천상":20000};
 let s={};
 try{s=JSON.parse(localStorage.getItem("gacha100"))||{}}catch(e){}
-function fresh(o){return Object.assign({own:{},n:0,coin:1000,fuel:10,t:Date.now(),eq:"No.1",up:{},market:[],nick:"",diff:"easy",sens:1,auto:true,map:"random",agent:"gale",xp:0,stats:{games:0,wins:0,kills:0,heads:0},daily:{},attend:"",miles:{}},o)}
+function fresh(o){return Object.assign({own:{},n:0,coin:1000,fuel:10,t:Date.now(),eq:"No.1",up:{},market:[],nick:"",diff:"easy",sens:1,auto:true,bgm:true,map:"random",agent:"gale",xp:0,stats:{games:0,wins:0,kills:0,heads:0},daily:{},attend:"",miles:{}},o)}
 s=fresh(s);s.own["No.1"]=s.own["No.1"]||1;
 const $=id=>document.getElementById(id);
 const UPCOST={"일반":100,"고급":200,"희귀":400,"영웅":800,"전설":1500,"천상":3000};

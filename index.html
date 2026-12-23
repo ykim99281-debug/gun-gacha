@@ -18,9 +18,9 @@
  <div class="box wide">
   <input id="nick" maxlength="8" placeholder="닉네임" style="width:100px">
   <select id="diff"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select>
-  <select id="map"><option value="random">랜덤 맵</option><option value="0">부두</option><option value="1">연구소</option></select><br>
-  감도 <input id="sens" type="range" min="0.4" max="2.5" step="0.1"> <label><input id="auto" type="checkbox"> 자동 발사</label><br>
-  <small>3라운드 선승 · 왼쪽 드래그 이동, 오른쪽 드래그 조준<br>PC: WASD·마우스·R·Q·E·C·F·X·V</small>
+  <select id="map"><option value="random">랜덤 맵</option><option value="0">부두</option><option value="1">연구소</option><option value="2">사막</option></select><br>
+  감도 <input id="sens" type="range" min="0.4" max="2.5" step="0.1"> <label><input id="auto" type="checkbox"> 자동 발사</label> <label><input id="bgm" type="checkbox"> 배경음악</label><br>
+  <small>3라운드 선승(3라운드부터 수비) · 왼쪽 드래그 이동, 오른쪽 드래그 조준<br>PC: WASD·마우스·R·Q·E·C·F·X·V</small>
  </div>
  <div class="box wide"><b>📅 출석</b> <button id="attend"></button></div>
  <div class="box wide"><b>🎯 오늘의 임무</b><div id="missions"></div></div>
@@ -88,13 +88,13 @@ function draw(k,cost){
 function start(){
  tick();if(s.fuel<1)return;s.fuel--;save();tick();
  FPS.start({gun:gun(),loadout:[...new Set([gun(),...ITEMS.filter(i=>s.own[i.id]).sort((a,b)=>FPS.bodyDmg(b)-FPS.bodyDmg(a)).slice(0,4)])],
-  map:s.map==="random"?Math.random()*2|0:+s.map,agent:s.agent,diff:s.diff,sens:+s.sens,auto:s.auto,nick:s.nick||"나",done:r=>{
+  map:s.map==="random"?Math.random()*FPS.MAPS.length|0:+s.map,agent:s.agent,diff:s.diff,sens:+s.sens,auto:s.auto,bgm:s.bgm,nick:s.nick||"나",done:r=>{
   const d=daily(),before=level(),xp=r.kills*40+r.win*100;
   s.coin+=r.earn;s.xp+=xp;s.coin+=(level()-before)*300;
   d.kills+=r.kills;d.heads+=r.heads;s.stats.kills+=r.kills;s.stats.heads+=r.heads;
   if(r.won||r.lose>=3){s.stats.games++;if(r.won){s.stats.wins++;d.wins++}}
   save();render();
-  popup(`<h2>${r.won?"승리!":r.lose>=3?"패배":"중간 종료"}</h2><p>${r.win} : ${r.lose} · 처치 ${r.kills} · 헤드샷 ${r.heads}<br>🪙+${r.earn} · XP+${xp}${level()>before?"<br><b>레벨 업!</b>":""}</p>`);
+  popup(`<h2>${r.won?"승리!":r.lose>=3?"패배":"중간 종료"}</h2><p>${r.win} : ${r.lose} · 처치 ${r.kills} · 헤드샷 ${r.heads} · 명중률 ${r.acc}%<br>🪙+${r.earn} · XP+${xp}${level()>before?"<br><b>레벨 업!</b>":""}</p>`);
  }});
 }
 $("play").onclick=start;
@@ -103,7 +103,7 @@ $("one").onclick=()=>draw(1,100);$("ten").onclick=()=>draw(10,900);
 $("attend").onclick=()=>{if(s.attend===today())return;s.attend=today();s.coin+=300;s.fuel=Math.min(10,s.fuel+3);save();render()};
 $("reset").onclick=()=>{if($("reset").textContent==="초기화"){$("reset").textContent="한 번 더 누르면 초기화";return}
  $("reset").textContent="초기화";s=fresh({own:{"No.1":1}});$("result").replaceChildren();save();load();render()};
-function load(){for(const k of ["nick","diff","map","sens","auto"]){const e=$(k),p=k==="auto"?"checked":"value";e[p]=s[k];e.oninput=()=>{s[k]=e[p];save()}}}
+function load(){for(const k of ["nick","diff","map","sens","auto","bgm"]){const e=$(k),p=k==="auto"||k==="bgm"?"checked":"value";e[p]=s[k];e.oninput=()=>{s[k]=e[p];save()}}}
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 load();tab("lobby");setInterval(buttons,1000);render();

@@ -35,7 +35,26 @@ const MAPS=[
 "#...##.................#",
 "#......................#",
 "########################"]}];
+MAPS.push({name:"사막",sky:"#3b2740",floor:"#8a6a45",wall:"#b58a5a",siteWall:"#a4553f",tower:"#5a3d33",posts:[[18.5,2.5],[20.5,7.5],[14.5,3.5],[12.5,10.5],[5.5,4.5]],map:[
+"########################",
+"#...........#..........#",
+"#...........#..........#",
+"#..####.....#.....#....#",
+"#..#...................#",
+"#..#.......##.......####",
+"#..........##..........#",
+"####...#........###....#",
+"#......#...............#",
+"#......####.......#....#",
+"#.................#....#",
+"#...##.......##...#....#",
+"#...##.......##........#",
+"#........#.............#",
+"#........#.............#",
+"########################"]});
 MAPS.forEach(m=>m.site={x:16,y:1,w:7,h:5});
+let def=false,eplant=0,musicT=0,beat=0,shots=0,hits=0,defuseBtn;
+const TARGET={x:18.5,y:2.5};
 let MAP=MAPS[0].map,POSTS=MAPS[0].posts,glc,heads=0;
 const W=640,H=360,SITE={x:16,y:1,w:7,h:5},SPAWN={x:2.5,y:14};
 const DIFF={easy:{n:4,react:1.2,hit:.4,dmg:7,cd:1,spd:1.1,pay:.7},normal:{n:5,react:.8,hit:.55,dmg:9,cd:.75,spd:1.5,pay:1},hard:{n:5,react:.45,hit:.72,dmg:12,cd:.55,spd:1.9,pay:1.6}};
@@ -96,7 +115,12 @@ function newRound(){
  allies=ALLY.map((n,i)=>({name:n,x:SPAWN.x+i,y:SPAWN.y-(i?0:1),hp:100,max:100,ally:true,see:0,cool:0,hit:0,flash:0}));nades=[];scanT=0;blind=0;
  bots=POSTS.slice(0,D.n).map(([x,y],i)=>{const t=i===1?{tag:"돌격 ",hp:70,spd:1.7,dmg:.8}:i===3?{tag:"중장 ",hp:180,spd:.7,dmg:1.3}:{tag:"",hp:100,spd:1,dmg:1};return{name:t.tag+NAMES[i],x,y,hp:t.hp,max:t.hp,spd:t.spd,pow:t.dmg,post:{x,y},see:0,cool:0,alert:null,hit:0,stun:0}});
  pops=[];streak=0;
- smokes=[];feed=[];core=null;if(P)P.pitch=0;planting=0;phase="buy";clock=12;strike=null;ads=false;say("라운드 "+round,3);shop();
+ def=round>2;eplant=0;
+ if(def){Object.assign(P,{x:POSTS[0][0],y:POSTS[0][1],a:2.4});
+  allies.forEach((m,i)=>{m.x=POSTS[i+1][0];m.y=POSTS[i+1][1]});
+  bots.forEach((b,i)=>{b.x=2.5+i;b.y=14.4;b.post={...TARGET}})}
+ if(defuseBtn)defuseBtn.textContent=def?"해제":"설치";
+ smokes=[];feed=[];core=null;if(P)P.pitch=0;planting=0;phase="buy";clock=12;strike=null;ads=false;say("라운드 "+round+(def?" · 수비":" · 공격")+(round===3?" (공수 교대)":""),3);shop();
 }
 function endRound(ok,why){
  if(phase==="over")return;phase="over";clock=3;
@@ -108,7 +132,7 @@ function shoot(){
  if(phase!=="live"&&phase!=="planted")return;
  if(P.cool>0||P.reload>0)return;
  if(P.ammo<=0){reload();return}
- P.ammo--;P.cool=K[1];flash=.06;sound(160+(Math.min(5,opt.gun.no/20|0))*90,.12);
+ P.ammo--;shots++;P.cool=K[1];flash=.06;sound(160+(Math.min(5,opt.gun.no/20|0))*90,.12);
  let best=null,bd=1e9;
  {let x=P.x,y=P.y;for(let i=0;i<160;i++){const nx=x+Math.cos(P.a)*.1,ny=y+Math.sin(P.a)*.1;if(wall(nx,ny))break;x=nx;y=ny}
   R3.tracer([P.x+Math.cos(P.a+.5)*.25,.42,P.y+Math.sin(P.a+.5)*.25],[x,.5+(P.pitch+P.recoil)*Math.hypot(x-P.x,y-P.y)/490,y])}
@@ -116,7 +140,7 @@ function shoot(){
   const s=project(b);if(!s||s.d>=bd)continue;
   if(Math.abs(W/2-s.sx)<s.h*.24&&H/2>s.top&&H/2<s.top+s.h&&los(P,b)){best={b,s};bd=s.d}}
  if(best){const {b,s}=best,head=H/2<s.top+s.h*.3,fall=opt.gun.type==="산탄총"?Math.max(.3,1-s.d/10):1,d=bodyDmg(opt.gun)*fall*(head?3:1);
-  b.hp-=d;b.hit=.12;pops.push({x:b.x,y:b.y,v:Math.round(d),head,t:.7});R3.spark(b.x,head?.66:.45,b.y,head?0xffd23f:0xff6070);marker=head?.25:.15;sound(head?1400:900,.06,"sine",.15,head?900:700);
+  hits++;b.hp-=d;b.hit=.12;pops.push({x:b.x,y:b.y,v:Math.round(d),head,t:.7});R3.spark(b.x,head?.66:.45,b.y,head?0xffd23f:0xff6070);marker=head?.25:.15;sound(head?1400:900,.06,"sine",.15,head?900:700);
   if(b.hp<=0)killed(b,opt.gun.name,head)}
  P.recoil=Math.min(24,P.recoil+(ads?2:4)); // 반동
 }
@@ -141,8 +165,9 @@ function ability(k){
 const inSite=()=>P.x>=SITE.x&&P.x<SITE.x+SITE.w&&P.y>=SITE.y&&P.y<SITE.y+SITE.h;
 
 function update(dt){
+ if(opt.bgm&&(musicT-=dt)<=0){musicT=phase==="planted"?.24:.42;const n=[55,55,65.4,55,73.4,65.4,49,49][beat%8];sound(n,.3,"triangle",.09,n*.98);if(beat%2)sound(n*4,.08,"square",.012,n*4);if(beat%8===0)sound(n*6,.6,"sine",.03,n*6);beat++}
  msgT-=dt;flash-=dt;streakT-=dt;shake-=dt;pops=pops.filter(q=>(q.t-=dt)>0);marker-=dt;hurt-=dt;feed=feed.filter(k=>(k.l-=dt)>0);
- if(phase==="buy"){if((clock-=dt)<=0){closeShop();phase="live";clock=90;say("구역 A에 코어를 설치해",3)}return}
+ if(phase==="buy"){if((clock-=dt)<=0){closeShop();phase="live";clock=90;say(def?"적의 코어 설치를 막아":"구역 A에 코어를 설치해",3)}return}
  if(phase==="over"){if((clock-=dt)<=0){if(win>=3||lose>=3)finish();else newRound()}return}
  clock-=dt;P.cool-=dt;
  if(P.reload>0&&(P.reload-=dt)<=0){P.reload=0;P.ammo=K[0]}
@@ -172,7 +197,11 @@ function update(dt){
     if(Math.random()<.45){foe.hp-=22;foe.hit=.12;foe.alert={x:m.x,y:m.y};if(foe.hp<=0){feed.push({t:`${m.name} ▸ ${foe.name}`,l:5})}}}}
   else{m.see=0;const goal=core||P;m.face=goal;if(dist(m,goal)>1.6){const n=path(m,goal),d=Math.max(.001,dist(m,n));walk(m,(n.x-m.x)/d*1.9*dt,(n.y-m.y)/d*1.9*dt)}}
  }
- if(!core){
+ if(def&&core){
+  if((keys.KeyF||keys.plant)&&dist(P,core)<1.3&&!f&&!r){if((planting+=dt)>=5){ult=Math.min(5,ult+1);endRound(true,"코어 해제");return}}
+  else planting=0;
+ }
+ if(!def&&!core){
   if((keys.KeyF||keys.plant)&&inSite()&&!f&&!r){if((planting+=dt)>=3){ult=Math.min(5,ult+1);credits+=300;core={x:P.x,y:P.y,defuse:0};phase="planted";clock=25;planting=0;say("코어 설치 완료! 지켜!",3)}}
   else planting=0;
  }
@@ -188,7 +217,8 @@ function update(dt){
      else{T.hp-=hitDmg*1.3;T.hit=.12;if(T.hp<=0)feed.push({t:`${b.name} ▸ ${T.name}`,l:5})}}}
   }else{b.see=0;
    const goal=core||b.alert||b.post;b.face=goal;
-   if(core&&dist(b,core)<.7){defusing=true}
+   if(!def&&core&&dist(b,core)<.7){defusing=true}
+   else if(def&&!core&&dist(b,TARGET)<1.3){if((eplant+=dt)>=3){core={x:b.x,y:b.y,defuse:0};phase="planted";clock=25;planting=0;say("코어가 설치됐어! 해제해!",3);sound(700,.5,"sawtooth",.12,200)}}
    else if(dist(b,goal)>.3){const n=path(b,goal),m=Math.max(.001,dist(b,n));walk(b,(n.x-b.x)/m*D.spd*b.spd*dt,(n.y-b.y)/m*D.spd*b.spd*dt)}
    else b.alert=null;
   }
@@ -197,7 +227,7 @@ function update(dt){
  if(P.hp<=0){P.hp=0;endRound(false,"쓰러짐")}
  else if(bots.every(b=>b.hp<=0))endRound(true,"적 전멸");
  else if(core&&core.defuse>=5)endRound(false,"코어 해제당함");
- else if(clock<=0)endRound(!!core,core?"코어 폭발":"시간 초과");
+ else if(clock<=0){if(def)endRound(!core,core?"코어 폭발":"방어 성공");else endRound(!!core,core?"코어 폭발":"시간 초과")}
 }
 
 function project(o){
@@ -240,7 +270,9 @@ function draw(){
  text("💳"+credits,8,100,13,"#17e5b4","left");
  feed.forEach((k,i)=>text(k.t,8,120+i*15,11,"#fff","left"));
  if(msgT>0){box(W/2-140,46,280,32);box(W/2-140,46,4,32,"#ff4655");text(msg,W/2,69,18,"#ece8e1")}
- if(!core&&inSite())text(planting?`설치 중 ${Math.round(planting/3*100)}%`:"멈춰서 [설치] 누르고 있기",W/2,H/2+40,15);
+ if(!def&&!core&&inSite())text(planting?`설치 중 ${Math.round(planting/3*100)}%`:"멈춰서 [설치] 누르고 있기",W/2,H/2+40,15);
+ if(def&&core&&dist(P,core)<1.3)text(planting?`해제 중 ${Math.round(planting/5*100)}%`:"멈춰서 [해제] 누르고 있기",W/2,H/2+40,15);
+ if(def&&!core&&eplant>0)text("적이 설치 중!",W/2,95,16,"#f66");
  if(core&&core.defuse>0)text("적이 해제 중!",W/2,95,16,"#f66");
 }
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;frame=dt;update(dt);if(root){draw();raf=requestAnimationFrame(loop)}}
@@ -256,10 +288,10 @@ function button(label,style,down,up){
  b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();b.setPointerCapture(e.pointerId);px=e.clientX;py=e.clientY;down()};
  b.onpointermove=e=>{if(px!==undefined&&label==="🔥"){look(e.clientX-px,e.clientY-py);px=e.clientX;py=e.clientY}};
  b.onpointerup=b.onpointercancel=()=>{px=undefined;up&&up()};
- root.append(b);
+ root.append(b);return b;
 }
 function start(o){
- opt=o;A=AGENTS[o.agent]||AGENTS.gale;D=DIFF[o.diff]||DIFF.normal;const M=MAPS[o.map]||MAPS[0];MAP=M.map;POSTS=M.posts;heads=0;opt.touch=navigator.maxTouchPoints>0;P=null;ads=false;FOV=1.15;credits=800;ult=0;equip(o.gun);joy=null;hurt=marker=seen=0;sound(440,.1,"sine",.05,880);
+ opt=o;A=AGENTS[o.agent]||AGENTS.gale;D=DIFF[o.diff]||DIFF.normal;const M=MAPS[o.map]||MAPS[0];MAP=M.map;POSTS=M.posts;heads=0;shots=hits=musicT=beat=0;opt.touch=navigator.maxTouchPoints>0;P=null;ads=false;FOV=1.15;credits=800;ult=0;equip(o.gun);joy=null;hurt=marker=seen=0;sound(440,.1,"sine",.05,880);
  round=win=lose=kills=earn=0;keys={};move={x:0,y:0};firing=false;
  root=document.createElement("div");root.id="fps";root.style.cssText="position:fixed;inset:0;background:#000;z-index:5;touch-action:none;user-select:none";
  glc=document.createElement("canvas");glc.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:contain";root.append(glc);
@@ -274,7 +306,7 @@ function start(o){
  cv.onpointerup=cv.onpointercancel=e=>{if(touches[e.pointerId]?.left){move={x:0,y:0};joy=null}delete touches[e.pointerId];if(e.pointerType==="mouse")firing=false};
  button("🔥","right:24px;bottom:90px;width:104px;height:104px;border-radius:50%;font-size:38px",()=>firing=true,()=>firing=false);
  button("장전","right:150px;bottom:40px;padding:20px",reload);
- button("설치","right:40px;bottom:216px;padding:20px",()=>keys.plant=true,()=>keys.plant=false);
+ defuseBtn=button("설치","right:40px;bottom:216px;padding:20px",()=>keys.plant=true,()=>keys.plant=false);
  A.skills.forEach((k,i)=>button(ICON[k]+SKILL[k],`right:${24+i*100}px;top:128px`,()=>ability(k)));
  button("◎ 조준","right:150px;bottom:110px",()=>ads=!ads);
  button("⚡궁","right:312px;top:128px",()=>ability("ult"));
@@ -291,7 +323,7 @@ function finish(){
  removeEventListener("keydown",kd);removeEventListener("keyup",ku);removeEventListener("mousemove",mm);removeEventListener("mouseup",mu);
  document.exitPointerLock?.();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});root.remove();root=null;
  const won=win>=3;if(won)earn+=Math.round(300*D.pay);
- opt.done({won,win,lose,kills,heads,earn});
+ opt.done({won,win,lose,kills,heads,earn,acc:shots?Math.round(hits/shots*100):0});
 }
 return{start,MAPS,AGENTS,SKILL,ICON,bodyDmg,KIND};
 })();
